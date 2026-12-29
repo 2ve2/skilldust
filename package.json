@@ -6,13 +6,16 @@
   "bin": {
     "skilldust": "dist/cli.js"
   },
-  "files": ["dist"],
+  "files": [
+    "dist",
+    "fonts"
+  ],
   "engines": {
     "node": ">=20"
   },
   "scripts": {
-    "dev": "bun src/cli.ts",
-    "build": "bun build src/cli.ts --target=node --outfile dist/cli.js",
+    "dev": "bun run build && node dist/cli.js",
+    "build": "bun build src/cli.ts --target=node --outfile dist/cli.js && bun build src/page/main.ts --target=browser --minify --outfile dist/page.js",
     "test": "bun test",
     "typecheck": "tsc --noEmit"
   },
