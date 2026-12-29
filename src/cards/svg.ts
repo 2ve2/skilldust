@@ -3,6 +3,11 @@
 export const WIDTH = 1200
 export const HEIGHT = 675
 
+/** Every card ends with the call to action, then where the project lives, a little quieter. */
+export const CTA = 'Get yours: npx skilldust'
+export const REPO = 'github.com/2ve2/skilldust'
+export const REPO_OPACITY = 0.7
+
 /** Bundled fonts (see scripts/fonts.sh). Vertical metrics are hhea ascent/descent over units per em. */
 export const FONTS = {
   bricolage: {
@@ -103,7 +108,7 @@ export function spaceBetween(top: number, height: number, sizes: number[]): numb
 
 type TextOptions = {
   x: number; y: number; font: FontSpec; fill: string
-  anchor?: 'start' | 'middle' | 'end'; letterSpacing?: number; tabular?: boolean
+  anchor?: 'start' | 'middle' | 'end'; letterSpacing?: number; tabular?: boolean; opacity?: number
 }
 
 /** A <text> element. `content` is escaped here. */
@@ -116,6 +121,7 @@ export function text(content: string, o: TextOptions): string {
   if (o.anchor && o.anchor !== 'start') attrs.push(`text-anchor="${o.anchor}"`)
   if (o.letterSpacing) attrs.push(`letter-spacing="${round(o.letterSpacing)}"`)
   if (o.tabular) attrs.push('class="tnum"')
+  if (o.opacity !== undefined && o.opacity < 1) attrs.push(`fill-opacity="${o.opacity}"`)
   return `<text ${attrs.join(' ')}>${escapeXml(content)}</text>`
 }
 

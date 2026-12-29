@@ -1,6 +1,6 @@
 // The Pixel card (designs/pixel.png): a game-profile style 1200 × 675 SVG.
 import type { CardData } from '../types.ts'
-import { baseline, type CardEnv, cardLabel, fit, type FontSpec, HEIGHT, rect, round, shrink, spaceBetween, svgDocument, text, WIDTH } from './svg.ts'
+import { baseline, type CardEnv, cardLabel, CTA, fit, type FontSpec, HEIGHT, rect, REPO, REPO_OPACITY, round, shrink, spaceBetween, svgDocument, text, WIDTH } from './svg.ts'
 
 const PINK = '#F3B6CB'
 const INK = '#2B1B4D'
@@ -77,7 +77,7 @@ export function pixelSvg(data: CardData, env: CardEnv): string {
   const usedHeight = 28 + 12 + rowCount * 36 + (rowCount - 1) * 12
   const grid = slots(data.installed, data.used, RIGHT.x, 0, RIGHT.width)
   const gridHeight = grid.length ? grid[grid.length - 1].y + grid[0].size : 0
-  const [nameTop, usedTop, slotsTop, footTop] = spaceBetween(RIGHT.top, RIGHT.height, [158, usedHeight, 36 + 14 + gridHeight, 28])
+  const [nameTop, usedTop, slotsTop, footTop] = spaceBetween(RIGHT.top, RIGHT.height, [158, usedHeight, 36 + 14 + gridHeight, 56])
 
   const nameFont = shrink(data.name, RIGHT.width, jersey(148), 72, measure)
   body.push(text(fit(data.name, RIGHT.width, nameFont, measure), { x: RIGHT.x, y: baseline(nameTop, 112, nameFont), font: nameFont, fill: INK }))
@@ -117,6 +117,7 @@ export function pixelSvg(data: CardData, env: CardEnv): string {
       .join('')}</g>`,
   )
 
-  body.push(text('Get yours: npx skilldust', { x: RIGHT.x, y: baseline(footTop, 28, small), font: small, fill: INK }))
+  body.push(text(CTA, { x: RIGHT.x, y: baseline(footTop, 28, small), font: small, fill: INK }))
+  body.push(text(REPO, { x: RIGHT.x, y: baseline(footTop + 28, 28, small), font: small, fill: INK, opacity: REPO_OPACITY }))
   return svgDocument(cardLabel(data), env.fontCss, body)
 }
