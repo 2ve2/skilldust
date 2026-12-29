@@ -1,6 +1,6 @@
 // The Facts card (designs/facts.png): a nutrition-label style 1200 × 675 SVG.
 import type { CardData } from '../types.ts'
-import { baseline, type CardEnv, cardLabel, fit, type FontSpec, HEIGHT, rect, shrink, spaceBetween, svgDocument, text, WIDTH } from './svg.ts'
+import { baseline, type CardEnv, cardLabel, CTA, fit, type FontSpec, HEIGHT, rect, REPO, REPO_OPACITY, shrink, spaceBetween, svgDocument, text, WIDTH } from './svg.ts'
 
 const ORANGE = '#EE5A36'
 const INK = '#111111'
@@ -58,7 +58,8 @@ export function factsSvg(data: CardData, env: CardEnv): string {
     ['Tools untouched*', String(untouched)],
   ]
   const rowsHeight = rows.length * 60 + (rows.length - 1) * 2
-  const [headTop, rowsTop, footTop] = spaceBetween(CONTENT.top, CONTENT.height, [50, rowsHeight, 96])
+  // Footer: 18px rule, 14px padding, then the footnote, the call to action and the repo, 32px each.
+  const [headTop, rowsTop, footTop] = spaceBetween(CONTENT.top, CONTENT.height, [50, rowsHeight, 128])
 
   const headFont = archivo(26)
   body.push(text('Amount per 30 days', { x: RIGHT.x, y: baseline(headTop, 32, headFont), font: headFont, fill: INK }))
@@ -80,7 +81,8 @@ export function factsSvg(data: CardData, env: CardEnv): string {
   const noteFont = archivo(24)
   const ctaFont = archivo(24, 900)
   body.push(text(fit(`*${percent}% of installed tools did nothing in 30 days.`, RIGHT.width, noteFont, measure), { x: RIGHT.x, y: baseline(footTop + 32, 32, noteFont), font: noteFont, fill: INK }))
-  body.push(text('Get yours: npx skilldust', { x: RIGHT.x, y: baseline(footTop + 64, 32, ctaFont), font: ctaFont, fill: INK }))
+  body.push(text(CTA, { x: RIGHT.x, y: baseline(footTop + 64, 32, ctaFont), font: ctaFont, fill: INK }))
+  body.push(text(REPO, { x: RIGHT.x, y: baseline(footTop + 96, 32, noteFont), font: noteFont, fill: INK, opacity: REPO_OPACITY }))
 
   return svgDocument(cardLabel(data), env.fontCss, body)
 }

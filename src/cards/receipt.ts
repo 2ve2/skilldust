@@ -1,6 +1,6 @@
 // The Receipt card (designs/receipt.png): 1200 × 675 SVG.
 import type { CardData } from '../types.ts'
-import { baseline, type CardEnv, cardLabel, exactRect, fit, type FontSpec, HEIGHT, type Measure, rect, round, seeded, spaceBetween, svgDocument, text, WIDTH } from './svg.ts'
+import { baseline, type CardEnv, cardLabel, CTA, exactRect, fit, type FontSpec, HEIGHT, type Measure, rect, REPO, REPO_OPACITY, round, seeded, spaceBetween, svgDocument, text, WIDTH } from './svg.ts'
 
 const BLUE = '#2A57D6'
 const WHITE = '#FFFFFF'
@@ -135,7 +135,9 @@ export function receiptSvg(data: CardData, env: CardEnv): string {
   return svgDocument(cardLabel(data), env.fontCss, [
     rect(0, 0, WIDTH, HEIGHT, BLUE),
     headline(data.installed, data.used, measure),
-    text('Get yours: npx skilldust', { x: HEADLINE.x, y: baseline(591, 32, mono(24)), font: mono(24), fill: WHITE }),
+    // The footer of the blue column: two 32px lines ending 52px above the bottom edge.
+    text(CTA, { x: HEADLINE.x, y: baseline(559, 32, mono(24)), font: mono(24), fill: WHITE }),
+    text(REPO, { x: HEADLINE.x, y: baseline(591, 32, mono(24)), font: mono(24), fill: WHITE, opacity: REPO_OPACITY }),
     rect(PAPER.x, 0, PAPER.width, PAPER.height, WHITE),
     `<path transform="translate(${PAPER.x} ${PAPER.height - 1})" fill="${WHITE}" d="M0 0${zigzag}Z"/>`,
     ...header,

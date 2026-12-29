@@ -96,7 +96,7 @@ describe('receipt card', () => {
   test('shows the numbers, the top tools and the footer', () => {
     const t = texts(receiptSvg(card(), env))
     expect(t).toEqual([
-      'I installed', '46 tools.', 'I use 9.', 'Get yours: npx skilldust',
+      'I installed', '46 tools.', 'I use 9.', 'Get yours: npx skilldust', 'github.com/2ve2/skilldust',
       'Sara', 'Frontend mage, level 14', 'Last 30 days',
       'frontend-design', '142x', 'playwright-mcp', '87x', 'code-review', '31x',
       'Installed', '46', 'Used', '9', 'Untouched', '37',
@@ -163,7 +163,9 @@ describe('every card', () => {
       expect(svg).not.toContain('<script')
       expect(svg).not.toContain('<img')
       expect(svg).not.toContain('NaN')
-      expect(texts(svg).at(-1) === 'Get yours: npx skilldust' || texts(svg).includes('Get yours: npx skilldust')).toBe(true)
+      const t = texts(svg)
+      expect(t[t.indexOf('Get yours: npx skilldust') + 1]).toBe('github.com/2ve2/skilldust')
+      expect(svg).toContain('fill-opacity="0.7">github.com/2ve2/skilldust<')
       expect(texts(svg).some((s) => s.startsWith('"><img'))).toBe(true)
     })
 
@@ -195,7 +197,7 @@ describe('facts card', () => {
       'Amount per 30 days',
       'frontend-design', '142 sessions', 'playwright-mcp', '87 sessions', 'code-review', '31 sessions',
       'Tools used', '9', 'Tools untouched*', '37',
-      '*80% of installed tools did nothing in 30 days.', 'Get yours: npx skilldust',
+      '*80% of installed tools did nothing in 30 days.', 'Get yours: npx skilldust', 'github.com/2ve2/skilldust',
     ])
     expect(texts(factsSvg(card({ topTools: [{ name: 'pr', sessions: 1 }] }), env))).toContain('1 session')
   })
@@ -206,7 +208,7 @@ describe('pixel card', () => {
     expect(texts(pixelSvg(card(), env))).toEqual([
       'Level 14', 'Sara', 'Frontend mage', 'Most used in the last 30 days',
       'frontend-design', '142', 'playwright-mcp', '87', 'code-review', '31',
-      '46 tools installed, 9 actually used', 'Get yours: npx skilldust',
+      '46 tools installed, 9 actually used', 'Get yours: npx skilldust', 'github.com/2ve2/skilldust',
     ])
     expect(texts(pixelSvg(card({ installed: 1, used: 1 }), env))).toContain('1 tool installed, 1 actually used')
   })
