@@ -1,6 +1,6 @@
 // Runs in the preview page. Draws the card once as an SVG; the preview and the PNG both come from it.
-import { HEIGHT, receiptSvg, WIDTH } from '../cards/receipt.ts'
-import { FONTS, type FontFamily, fontFaceCss, type FontUrls, type Measure } from '../cards/svg.ts'
+import { receiptSvg } from '../cards/receipt.ts'
+import { FONTS, type FontFamily, fontFaceCss, type FontUrls, HEIGHT, type Measure, WIDTH } from '../cards/svg.ts'
 import type { CardData } from '../types.ts'
 
 type Payload = { card: CardData; fonts: FontUrls }

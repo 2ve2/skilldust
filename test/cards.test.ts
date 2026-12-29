@@ -4,7 +4,7 @@ import { baseline, escapeXml, fit, type Measure } from '../src/cards/svg.ts'
 import type { CardData } from '../src/types.ts'
 
 // Monospace-like fake: every character is 0.6em; the display font is 0.55em.
-const measure: Measure = (s, f) => Array.from(s).length * f.size * (f.family === 'mono' ? 0.6 : 0.55)
+const measure: Measure = (s, f) => Array.from(s).length * f.size * (f.family === 'spline' ? 0.6 : 0.55)
 const env = { measure, fontCss: '' }
 
 const card = (over: Partial<CardData> = {}): CardData => ({
@@ -27,7 +27,7 @@ describe('escapeXml', () => {
 })
 
 describe('fit', () => {
-  const font = { family: 'mono', weight: 500, size: 10 } as const // 6px per character
+  const font = { family: 'spline', weight: 500, size: 10 } as const // 6px per character
   test('keeps text that fits', () => expect(fit('abcdef', 36, font, measure)).toBe('abcdef'))
   test('shortens with an ellipsis and never exceeds the width', () => {
     const out = fit('abcdefghij', 36, font, measure)
@@ -42,8 +42,8 @@ describe('fit', () => {
 
 describe('baseline', () => {
   test('matches Chrome line layout for the design rows', () => {
-    expect(baseline(591, 32, { family: 'mono', weight: 500, size: 24 })).toBe(615)
-    expect(baseline(56, 98, { family: 'display', weight: 800, size: 98 })).toBe(137)
+    expect(baseline(591, 32, { family: 'spline', weight: 500, size: 24 })).toBe(615)
+    expect(baseline(56, 98, { family: 'bricolage', weight: 800, size: 98 })).toBe(137)
   })
 })
 
@@ -112,14 +112,14 @@ describe('receipt card', () => {
     for (const s of texts(svg)) {
       if (s.startsWith('xxx')) expect(s.endsWith('…')).toBe(true)
       // Every receipt line fits in the 440px paper column (38px bold is the widest font used).
-      expect(measure(s, { family: 'mono', weight: 500, size: 25 })).toBeLessThanOrEqual(s.startsWith('I ') ? Infinity : 440 * (38 / 25))
+      expect(measure(s, { family: 'spline', weight: 500, size: 25 })).toBeLessThanOrEqual(s.startsWith('I ') ? Infinity : 440 * (38 / 25))
     }
     const row = texts(svg).find((s) => s.startsWith('xxx') && s.length < 30)!
-    expect(measure(row, { family: 'mono', weight: 500, size: 25 }) + measure('99999x', { family: 'mono', weight: 500, size: 25 })).toBeLessThanOrEqual(440)
+    expect(measure(row, { family: 'spline', weight: 500, size: 25 }) + measure('99999x', { family: 'spline', weight: 500, size: 25 })).toBeLessThanOrEqual(440)
   })
 
   test('a headline too wide for its column gets smaller', () => {
-    const wide: Measure = (s, f) => Array.from(s).length * f.size * (f.family === 'mono' ? 0.6 : 0.9)
+    const wide: Measure = (s, f) => Array.from(s).length * f.size * (f.family === 'spline' ? 0.6 : 0.9)
     const svg = receiptSvg(card({ installed: 123456 }), { measure: wide, fontCss: '' })
     const size = Number(/<text [^>]*font-size="([\d.]+)"[^>]*>I installed</.exec(svg)![1])
     expect(size).toBeLessThan(98)
