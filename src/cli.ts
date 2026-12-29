@@ -2,6 +2,7 @@
 import { execFileSync } from 'node:child_process'
 import { homedir, userInfo } from 'node:os'
 import { claudePaths, scanClaude, WINDOW_DAYS } from './agents/claude.ts'
+import { loadAssets, openBrowser, serve } from './server.ts'
 import { rankBySessions, rankByUses, toCardData, usedTools } from './stats.ts'
 import type { Tool } from './types.ts'
 
@@ -13,10 +14,10 @@ function userName(): string {
   try { return userInfo().username } catch { return 'you' }
 }
 
-/** Names come from files on disk: drop control characters and keep them short. */
+/** Names come from files on disk: drop control and bidi characters, keep them short. */
 function clean(s: string, max = 48): string {
-  const t = s.replace(/[\u0000-\u001f\u007f-\u009f]/g, '')
-  return t.length > max ? `${t.slice(0, max - 1)}…` : t
+  const chars = Array.from(s.replace(/[\p{Cc}\p{Bidi_Control}]/gu, ''))
+  return chars.length > max ? `${chars.slice(0, max - 1).join('')}…` : chars.join('')
 }
 
 const tilde = (p: string) => (p.startsWith(homedir()) ? `~${p.slice(homedir().length)}` : p)
@@ -58,6 +59,13 @@ async function main() {
     ...table('Seen in logs but not installed (not on the card)', rankBySessions(scan.notInstalled)),
   ]
   console.log(out.join('\n'))
+
+  const preview = await serve(card, loadAssets(new URL('.', import.meta.url)))
+  console.log(`\nYour card: ${preview.url}\nPress Ctrl+C to stop.`)
+  openBrowser(preview.url)
+  const stop = () => void preview.close().then(() => process.exit(0))
+  process.once('SIGINT', stop)
+  process.once('SIGTERM', stop)
 }
 
 main().catch((e) => {
