@@ -14,7 +14,7 @@ It prints your numbers in the terminal, then opens a page on your own machine wi
 | --- | --- |
 | ![Facts card](https://raw.githubusercontent.com/2ve2/skilldust/main/docs/facts.png) | ![Pixel card](https://raw.githubusercontent.com/2ve2/skilldust/main/docs/pixel.png) |
 
-Needs Node.js 20 or later. Stop it with Ctrl+C.
+Needs Node.js 20 or later. Stop it with Ctrl+C. `npx skilldust --help` lists the options.
 
 ## What it reads
 
