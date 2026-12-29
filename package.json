@@ -1,7 +1,22 @@
 {
   "name": "skilldust",
-  "version": "0.0.0",
-  "description": "See which Claude Code skills and MCP servers you really use.",
+  "version": "0.1.0",
+  "description": "See which Claude Code skills and MCP servers you really use, and share it as a card.",
+  "keywords": [
+    "claude",
+    "claude-code",
+    "skills",
+    "mcp",
+    "cli",
+    "stats"
+  ],
+  "homepage": "https://github.com/2ve2/skilldust#readme",
+  "bugs": "https://github.com/2ve2/skilldust/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/2ve2/skilldust.git"
+  },
+  "license": "MIT",
   "type": "module",
   "bin": {
     "skilldust": "dist/cli.js"
@@ -16,6 +31,7 @@
   "scripts": {
     "dev": "bun run build && node dist/cli.js",
     "build": "bun build src/cli.ts --target=node --outfile dist/cli.js && bun build src/page/main.ts --target=browser --minify --outfile dist/page.js",
+    "prepack": "bun run build",
     "test": "bun test",
     "typecheck": "tsc --noEmit"
   },
