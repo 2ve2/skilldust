@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process'
 import { homedir, userInfo } from 'node:os'
+import { version } from '../package.json'
 import { claudePaths, scanClaude, WINDOW_DAYS } from './agents/claude.ts'
+import { helpText, parseArgs } from './args.ts'
 import { loadAssets, openBrowser, serve } from './server.ts'
 import { rankBySessions, rankByUses, toCardData, usedTools } from './stats.ts'
 import type { Tool } from './types.ts'
@@ -32,6 +34,15 @@ function table(title: string, tools: Tool[]): string[] {
 }
 
 async function main() {
+  const command = parseArgs(process.argv.slice(2))
+  if (command.kind === 'help') return void process.stdout.write(helpText(version))
+  if (command.kind === 'version') return void console.log(version)
+  if (command.kind === 'error') {
+    console.error(`skilldust: ${command.message}`)
+    console.error('Run "npx skilldust --help" for usage.')
+    process.exit(2)
+  }
+
   const paths = claudePaths()
   const scan = await scanClaude(paths)
   if (scan.logFiles === 0) {
