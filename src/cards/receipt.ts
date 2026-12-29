@@ -1,9 +1,6 @@
 // The Receipt card (designs/receipt.png): 1200 × 675 SVG.
 import type { CardData } from '../types.ts'
-import { baseline, escapeXml, fit, type FontSpec, type Measure, round, seeded, text } from './svg.ts'
-
-export const WIDTH = 1200
-export const HEIGHT = 675
+import { baseline, type CardEnv, cardLabel, exactRect, fit, type FontSpec, HEIGHT, type Measure, rect, round, seeded, spaceBetween, svgDocument, text, WIDTH } from './svg.ts'
 
 const BLUE = '#2A57D6'
 const WHITE = '#FFFFFF'
@@ -15,7 +12,7 @@ const INNER = { x: 648, width: 440 } // paper minus 40px padding each side
 const BARCODE = { x: INNER.x, y: 542, width: INNER.width, height: 76 }
 const ROW_GAP = 24 // between a tool name and its count
 
-const mono = (size: number, weight = 500): FontSpec => ({ family: 'mono', weight, size })
+const mono = (size: number, weight = 500): FontSpec => ({ family: 'spline', weight, size })
 
 export type Bar = { x: number; y: number; width: number; height: number; thick: boolean }
 
@@ -69,13 +66,17 @@ export function barcode(installed: number, used: number, seed: string, box = BAR
   return bars
 }
 
-/** Dashed rule like a 3px CSS dashed border: 6px dashes, spread so both ends are dashes. */
+/**
+ * Dashed rule drawn like Chrome draws a 3px CSS dashed border: on whole pixels, dashes twice the
+ * width with gaps of the width, the gaps stretched a little so both ends are dashes.
+ */
 function rule(top: number): string {
-  const dash = 6
-  const count = Math.floor((INNER.width + 4) / (dash + 4))
+  const width = 3
+  const dash = 2 * width
+  const count = Math.floor((INNER.width + width) / (dash + width))
   const gap = (INNER.width - count * dash) / (count - 1)
-  const y = round(top + 1.5)
-  return `<line x1="${INNER.x}" y1="${y}" x2="${INNER.x + INNER.width}" y2="${y}" stroke="${INK}" stroke-width="3" stroke-dasharray="${dash} ${round(gap)}"/>`
+  const y = Math.round(top) + width / 2
+  return `<line x1="${INNER.x}" y1="${y}" x2="${INNER.x + INNER.width}" y2="${y}" stroke="${INK}" stroke-width="${width}" stroke-dasharray="${dash} ${round(gap)}"/>`
 }
 
 /** A receipt line: name on the left, value on the right; the name is shortened to fit. */
@@ -90,29 +91,23 @@ function line(top: number, lineHeight: number, font: FontSpec, name: string, val
 function headline(installed: number, used: number, measure: Measure): string {
   const lines = ['I installed', `${installed} ${installed === 1 ? 'tool' : 'tools'}.`, `I use ${used}.`]
   const widthAt = (size: number, s: string) =>
-    measure(s, { family: 'display', weight: 800, size }) + HEADLINE.letterSpacing * (size / HEADLINE.size) * Array.from(s).length
+    measure(s, { family: 'bricolage', weight: 800, size }) + HEADLINE.letterSpacing * (size / HEADLINE.size) * Array.from(s).length
   const widest = Math.max(...lines.map((s) => widthAt(HEADLINE.size, s)))
   const size = widest > HEADLINE.width ? Math.floor(HEADLINE.size * (HEADLINE.width / widest) * 10) / 10 : HEADLINE.size
-  const font: FontSpec = { family: 'display', weight: 800, size }
+  const font: FontSpec = { family: 'bricolage', weight: 800, size }
   const letterSpacing = HEADLINE.letterSpacing * (size / HEADLINE.size)
   return lines
     .map((s, i) => text(s, { x: HEADLINE.x, y: baseline(HEADLINE.top + i * size, size, font), font, fill: WHITE, letterSpacing }))
     .join('')
 }
 
-export type CardEnv = { measure: Measure; fontCss: string }
-
 export function receiptSvg(data: CardData, env: CardEnv): string {
   const { measure } = env
   const center = INNER.x + INNER.width / 2
   const untouched = data.installed - data.used
 
-  // Vertical layout of the paper, as in the design: 7 blocks spread over 34..618.
-  const blocks = [118, 3, 108, 3, 116, 3, BARCODE.height]
-  const gap = (632 - 34 - 14 - blocks.reduce((a, b) => a + b, 0)) / (blocks.length - 1)
-  const tops: number[] = []
-  let y = 34
-  for (const h of blocks) { tops.push(y); y += h + gap }
+  // The paper's 7 blocks, spread between its 34px top and 14px bottom padding as in the design.
+  const tops = spaceBetween(34, PAPER.height - 34 - 14, [118, 3, 108, 3, 116, 3, BARCODE.height])
 
   const header = [
     text(fit(data.name, INNER.width, mono(38, 700), measure), { x: center, y: baseline(tops[0], 46, mono(38, 700)), font: mono(38, 700), fill: INK, anchor: 'middle' }),
@@ -132,19 +127,16 @@ export function receiptSvg(data: CardData, env: CardEnv): string {
 
   const bars = barcode(data.installed, data.used, `${data.name}|${data.installed}|${data.used}`)
   const barcodeSvg = bars
-    .map((b) => `<rect x="${round(b.x)}" y="${round(b.y)}" width="${round(b.width)}" height="${round(b.height)}"${b.thick ? ' data-used=""' : ''}/>`)
+    .map((b) => exactRect(b.x, b.y, b.width, b.height, INK, b.thick ? ' data-used=""' : ''))
     .join('')
 
   const zigzag = Array.from({ length: 26 }, (_, i) => `L${i * 20 + 10} 18L${i * 20 + 20} 0`).join('')
-  const label = `${data.name}: installed ${data.installed} tools, used ${data.used} in the last 30 days.`
 
-  return [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-label="${escapeXml(label)}">`,
-    `<style>${env.fontCss}</style>`,
-    `<rect width="${WIDTH}" height="${HEIGHT}" fill="${BLUE}"/>`,
+  return svgDocument(cardLabel(data), env.fontCss, [
+    rect(0, 0, WIDTH, HEIGHT, BLUE),
     headline(data.installed, data.used, measure),
     text('Get yours: npx skilldust', { x: HEADLINE.x, y: baseline(591, 32, mono(24)), font: mono(24), fill: WHITE }),
-    `<rect x="${PAPER.x}" y="0" width="${PAPER.width}" height="${PAPER.height}" fill="${WHITE}"/>`,
+    rect(PAPER.x, 0, PAPER.width, PAPER.height, WHITE),
     `<path transform="translate(${PAPER.x} ${PAPER.height - 1})" fill="${WHITE}" d="M0 0${zigzag}Z"/>`,
     ...header,
     rule(tops[1]),
@@ -152,7 +144,6 @@ export function receiptSvg(data: CardData, env: CardEnv): string {
     rule(tops[3]),
     ...totals,
     rule(tops[5]),
-    `<g id="barcode" fill="${INK}">${barcodeSvg}</g>`,
-    '</svg>',
-  ].join('')
+    `<g id="barcode">${barcodeSvg}</g>`,
+  ])
 }

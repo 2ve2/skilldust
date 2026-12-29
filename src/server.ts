@@ -43,16 +43,25 @@ const scriptJson = (v: unknown) =>
   JSON.stringify(v).replace(/[<>&\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`)
 
 const STYLE = `
-:root{color-scheme:light dark;--bg:#f4f4f6;--fg:#1b1b1f;--btn:#1b1b1f;--btn-fg:#fff}
-@media (prefers-color-scheme:dark){:root{--bg:#141417;--fg:#ececf1;--btn:#ececf1;--btn-fg:#141417}}
+:root{color-scheme:light dark;--bg:#f4f4f6;--fg:#1b1b1f;--muted:#5c5c66;--btn:#1b1b1f;--btn-fg:#fff;--ring:#2a57d6}
+@media (prefers-color-scheme:dark){:root{--bg:#141417;--fg:#ececf1;--muted:#a3a3ad;--btn:#ececf1;--btn-fg:#141417;--ring:#8fa9ff}}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
 main{width:min(1200px,100%);padding:24px 16px}
-img{display:block;width:100%;height:auto;aspect-ratio:1200/675;border-radius:8px;box-shadow:0 2px 24px rgb(0 0 0/.18)}
+img{display:block;width:100%;height:auto;aspect-ratio:1200/675}
+#card{border-radius:8px;box-shadow:0 2px 24px rgb(0 0 0/.18)}
+fieldset{border:0;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+legend{padding:0;margin-bottom:8px;font-weight:600}
+fieldset label{display:grid;gap:6px;cursor:pointer;color:var(--muted)}
+fieldset label img{border-radius:6px;outline:3px solid transparent;outline-offset:2px}
+fieldset input{position:absolute;opacity:0;width:1px;height:1px}
+fieldset label:has(input:checked){color:var(--fg);font-weight:600}
+fieldset label:has(input:checked) img{outline-color:var(--fg)}
+fieldset label:has(input:focus-visible) img{outline-color:var(--ring)}
 .actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:20px}
 button{font:inherit;font-weight:600;padding:10px 18px;border:0;border-radius:8px;background:var(--btn);color:var(--btn-fg);cursor:pointer}
 button:disabled{opacity:.4;cursor:default}
-button:focus-visible{outline:3px solid #2a57d6;outline-offset:2px}
+button:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
 `
 
 export function pageHtml(card: CardData, assets: Assets, nonce: string): string {
@@ -68,6 +77,7 @@ export function pageHtml(card: CardData, assets: Assets, nonce: string): string 
 <body>
 <main>
 <img id="card" alt="" width="1200" height="675">
+<fieldset id="picker"><legend>Pick a card</legend></fieldset>
 <div class="actions">
 <button id="copy" type="button" disabled>Copy image</button>
 <button id="download" type="button" disabled>Download</button>

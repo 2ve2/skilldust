@@ -1,10 +1,28 @@
 import { describe, expect, test } from 'bun:test'
+import { factsSvg } from '../src/cards/facts.ts'
+import { CARDS } from '../src/cards/index.ts'
+import { pixelSvg, slots } from '../src/cards/pixel.ts'
 import { barcode, receiptSvg } from '../src/cards/receipt.ts'
-import { baseline, escapeXml, fit, type Measure } from '../src/cards/svg.ts'
+import { baseline, escapeXml, FONTS, type FontFamily, fit, type Measure } from '../src/cards/svg.ts'
 import type { CardData } from '../src/types.ts'
 
-// Monospace-like fake: every character is 0.6em; the display font is 0.55em.
-const measure: Measure = (s, f) => Array.from(s).length * f.size * (f.family === 'mono' ? 0.6 : 0.55)
+// Fake fonts, a little wider than the real ones: every character is the same share of an em.
+const EM: Record<FontFamily, number> = { spline: 0.6, bricolage: 0.55, archivo: 0.45, familjen: 0.5, jersey: 0.5 }
+const measure: Measure = (s, f) => Array.from(s).length * f.size * EM[f.family]
+
+/** Every <text> element with its attributes, content unescaped. */
+const textElements = (svg: string) =>
+  [...svg.matchAll(/<text ([^>]*)>([^<]*)<\/text>/g)].map((m) => {
+    const attrs = Object.fromEntries([...m[1].matchAll(/([\w-]+)="([^"]*)"/g)].map((a) => [a[1], a[2]]))
+    const css = attrs['font-family'].replace(/&#39;/g, "'")
+    const family = (Object.keys(FONTS) as FontFamily[]).find((k) => FONTS[k].css === css)!
+    const content = m[2].replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+    const font = { family, weight: Number(attrs['font-weight']), size: Number(attrs['font-size']) }
+    const width = measure(content, font) + Number(attrs['letter-spacing'] ?? 0) * Array.from(content).length
+    const x = Number(attrs.x)
+    const left = attrs['text-anchor'] === 'end' ? x - width : attrs['text-anchor'] === 'middle' ? x - width / 2 : x
+    return { content, left, right: left + width }
+  })
 const env = { measure, fontCss: '' }
 
 const card = (over: Partial<CardData> = {}): CardData => ({
@@ -27,7 +45,7 @@ describe('escapeXml', () => {
 })
 
 describe('fit', () => {
-  const font = { family: 'mono', weight: 500, size: 10 } as const // 6px per character
+  const font = { family: 'spline', weight: 500, size: 10 } as const // 6px per character
   test('keeps text that fits', () => expect(fit('abcdef', 36, font, measure)).toBe('abcdef'))
   test('shortens with an ellipsis and never exceeds the width', () => {
     const out = fit('abcdefghij', 36, font, measure)
@@ -42,8 +60,8 @@ describe('fit', () => {
 
 describe('baseline', () => {
   test('matches Chrome line layout for the design rows', () => {
-    expect(baseline(591, 32, { family: 'mono', weight: 500, size: 24 })).toBe(615)
-    expect(baseline(56, 98, { family: 'display', weight: 800, size: 98 })).toBe(137)
+    expect(baseline(591, 32, { family: 'spline', weight: 500, size: 24 })).toBe(615)
+    expect(baseline(56, 98, { family: 'bricolage', weight: 800, size: 98 })).toBe(137)
   })
 })
 
@@ -112,17 +130,107 @@ describe('receipt card', () => {
     for (const s of texts(svg)) {
       if (s.startsWith('xxx')) expect(s.endsWith('…')).toBe(true)
       // Every receipt line fits in the 440px paper column (38px bold is the widest font used).
-      expect(measure(s, { family: 'mono', weight: 500, size: 25 })).toBeLessThanOrEqual(s.startsWith('I ') ? Infinity : 440 * (38 / 25))
+      expect(measure(s, { family: 'spline', weight: 500, size: 25 })).toBeLessThanOrEqual(s.startsWith('I ') ? Infinity : 440 * (38 / 25))
     }
     const row = texts(svg).find((s) => s.startsWith('xxx') && s.length < 30)!
-    expect(measure(row, { family: 'mono', weight: 500, size: 25 }) + measure('99999x', { family: 'mono', weight: 500, size: 25 })).toBeLessThanOrEqual(440)
+    expect(measure(row, { family: 'spline', weight: 500, size: 25 }) + measure('99999x', { family: 'spline', weight: 500, size: 25 })).toBeLessThanOrEqual(440)
   })
 
   test('a headline too wide for its column gets smaller', () => {
-    const wide: Measure = (s, f) => Array.from(s).length * f.size * (f.family === 'mono' ? 0.6 : 0.9)
+    const wide: Measure = (s, f) => Array.from(s).length * f.size * (f.family === 'spline' ? 0.6 : 0.9)
     const svg = receiptSvg(card({ installed: 123456 }), { measure: wide, fontCss: '' })
     const size = Number(/<text [^>]*font-size="([\d.]+)"[^>]*>I installed</.exec(svg)![1])
     expect(size).toBeLessThan(98)
     expect(Array.from('123456 tools.').length * size * 0.9 - 2 * (size / 98) * 13).toBeLessThanOrEqual(500)
+  })
+})
+
+describe('every card', () => {
+  const hostile = card({
+    name: '<script>alert(1)</script>',
+    topTools: [{ name: '"><img src=x onerror=alert(1)>', sessions: 2 }, { name: "a&b 'c'", sessions: 1 }],
+  })
+
+  test('the Receipt comes first and ids are unique', () => {
+    expect(CARDS[0].id).toBe('receipt')
+    expect(new Set(CARDS.map((c) => c.id)).size).toBe(CARDS.length)
+  })
+
+  for (const c of CARDS) {
+    test(`${c.name}: 1200 × 675, ends with the call to action, escapes names`, () => {
+      const svg = c.draw(hostile, env)
+      expect(svg).toStartWith('<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675"')
+      expect(svg).not.toContain('<script')
+      expect(svg).not.toContain('<img')
+      expect(svg).not.toContain('NaN')
+      expect(texts(svg).at(-1) === 'Get yours: npx skilldust' || texts(svg).includes('Get yours: npx skilldust')).toBe(true)
+      expect(texts(svg).some((s) => s.startsWith('"><img'))).toBe(true)
+    })
+
+    test(`${c.name}: long names are shortened, nothing leaves the card`, () => {
+      const long = 'W'.repeat(300)
+      const svg = c.draw(card({ name: long, title: long, level: 99999, installed: 123456, used: 99999, topTools: [{ name: long, sessions: 99999 }] }), env)
+      expect(texts(svg).some((s) => s.startsWith('WWW') && s.endsWith('…'))).toBe(true)
+      for (const t of textElements(svg)) {
+        expect(t.left).toBeGreaterThanOrEqual(0)
+        expect(t.right).toBeLessThanOrEqual(1200)
+      }
+    })
+
+    test(`${c.name}: works with one tool and with nothing used`, () => {
+      for (const d of [card({ installed: 1, used: 1, topTools: [{ name: 'pr', sessions: 1 }] }), card({ installed: 1, used: 0, topTools: [] })]) {
+        const svg = c.draw(d, env)
+        expect(svg).not.toContain('NaN')
+        expect(texts(svg)).toContain('Get yours: npx skilldust')
+      }
+    })
+  }
+})
+
+describe('facts card', () => {
+  test('rows, sessions and the untouched share', () => {
+    const t = texts(factsSvg(card(), env))
+    expect(t).toEqual([
+      'Agent', 'Facts', 'Sara', 'Frontend mage, level 14', 'Installed', '46',
+      'Amount per 30 days',
+      'frontend-design', '142 sessions', 'playwright-mcp', '87 sessions', 'code-review', '31 sessions',
+      'Tools used', '9', 'Tools untouched*', '37',
+      '*80% of installed tools did nothing in 30 days.', 'Get yours: npx skilldust',
+    ])
+    expect(texts(factsSvg(card({ topTools: [{ name: 'pr', sessions: 1 }] }), env))).toContain('1 session')
+  })
+})
+
+describe('pixel card', () => {
+  test('texts as in the design', () => {
+    expect(texts(pixelSvg(card(), env))).toEqual([
+      'Level 14', 'Sara', 'Frontend mage', 'Most used in the last 30 days',
+      'frontend-design', '142', 'playwright-mcp', '87', 'code-review', '31',
+      '46 tools installed, 9 actually used', 'Get yours: npx skilldust',
+    ])
+    expect(texts(pixelSvg(card({ installed: 1, used: 1 }), env))).toContain('1 tool installed, 1 actually used')
+  })
+
+  for (const [installed, used] of [[1, 0], [9, 9], [46, 9], [300, 60], [1234, 1000]]) {
+    test(`${installed} tools: one slot each, used ones first, inside the column and at most 120px tall`, () => {
+      const s = slots(installed, used, 428, 0, 732)
+      expect(s.length).toBe(installed)
+      expect(s.filter((x) => x.used).length).toBe(used)
+      expect(s.slice(0, used).every((x) => x.used)).toBe(true)
+      for (const x of s) {
+        expect(x.x).toBeGreaterThanOrEqual(428)
+        expect(x.x + x.size).toBeLessThanOrEqual(1160 + 1e-9)
+        expect(x.y + x.size).toBeLessThanOrEqual(120 + 1e-9)
+      }
+      const g = /<g id="slots">(.*?)<\/g>/.exec(pixelSvg(card({ installed, used }), env))![1]
+      expect(g.match(/<rect /g)!.length).toBe(installed)
+      expect((g.match(/data-used/g) ?? []).length).toBe(used)
+    })
+  }
+
+  test('the design: 46 tools fill two rows of 23', () => {
+    const s = slots(46, 9, 428, 0, 732)
+    expect(new Set(s.map((x) => x.y)).size).toBe(2)
+    expect(s[22].x + s[22].size).toBeCloseTo(1160)
   })
 })
