@@ -16,6 +16,27 @@ It prints your numbers in the terminal, then opens a page on your own machine wi
 
 Needs Node.js 20 or later. Stop it with Ctrl+C. `npx skilldust --help` lists the options.
 
+## What it prints
+
+Your numbers and top tools, then every tool untouched in the last 30 days, by kind:
+
+```text
+Untouched in 30 days: 68 skills, 1 MCP server
+
+  Skills (68)
+    android-widget-builder, anti-ai-writing:anti-ai-writing, ...
+
+  MCP servers (1)
+    blender  ~
+
+  Not counted: plugin MCP servers never used (design, engineering, expo)
+    asana, atlassian, datadog, ...
+```
+
+Next to each MCP server is where it loads: `every session` when it is in your global config, or the projects that list it (`~` is your home folder). MCP servers that came with a plugin and were never used are listed on their own line and left out of every number.
+
+The tool names stay in the terminal. The Receipt and Facts cards show only the counts by kind, under the untouched number.
+
 ## What it reads
 
 Only Claude Code's own files on your computer. It changes none of them.
