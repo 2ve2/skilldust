@@ -1,6 +1,6 @@
 {
   "name": "skilldust",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "See which Claude Code skills and MCP servers you really use, and share it as a card.",
   "keywords": [
     "claude",

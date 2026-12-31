@@ -4,7 +4,7 @@ import { csp, pageHtml, type Preview, serve } from '../src/server.ts'
 import type { CardData } from '../src/types.ts'
 
 const card: CardData = {
-  name: '</script><script>alert(1)</script>\u2028', level: 1, title: 'Tool mage', installed: 1, used: 0, topTools: [],
+  name: '</script><script>alert(1)</script>\u2028', level: 1, title: 'Tool mage', installed: 1, used: 0, topTools: [], untouched: { skills: 1, mcp: 0 },
 }
 const assets = { script: 'console.log("</script>")', fonts: { bricolage: 'data:font/woff2;base64,AA==', spline: 'data:font/woff2;base64,AA==', archivo: 'data:font/woff2;base64,AA==', familjen: 'data:font/woff2;base64,AA==', jersey: 'data:font/woff2;base64,AA==' } }
 

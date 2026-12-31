@@ -1,6 +1,6 @@
 // The Pixel card (designs/pixel.png): a game-profile style 1200 × 675 SVG.
 import type { CardData } from '../types.ts'
-import { baseline, type CardEnv, cardLabel, CTA, fit, type FontSpec, HEIGHT, rect, REPO, REPO_OPACITY, round, shrink, spaceBetween, svgDocument, text, WIDTH } from './svg.ts'
+import { baseline, type CardEnv, cardLabel, CTA, fit, type FontSpec, HEIGHT, rect, REPO, QUIET, round, shrink, spaceBetween, svgDocument, text, WIDTH } from './svg.ts'
 
 const PINK = '#F3B6CB'
 const INK = '#2B1B4D'
@@ -118,6 +118,6 @@ export function pixelSvg(data: CardData, env: CardEnv): string {
   )
 
   body.push(text(CTA, { x: RIGHT.x, y: baseline(footTop, 28, small), font: small, fill: INK }))
-  body.push(text(REPO, { x: RIGHT.x, y: baseline(footTop + 28, 28, small), font: small, fill: INK, opacity: REPO_OPACITY }))
+  body.push(text(REPO, { x: RIGHT.x, y: baseline(footTop + 28, 28, small), font: small, fill: INK, opacity: QUIET }))
   return svgDocument(cardLabel(data), env.fontCss, body)
 }

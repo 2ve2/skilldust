@@ -48,7 +48,17 @@ export function title(tools: Tool[]): string {
   return `${best ?? 'Tool'} mage`
 }
 
+export const unusedTools = (tools: Tool[]) => tools.filter((t) => t.uses === 0)
+
+/** "1 skill", "3 skills", "no skills". */
+export const countOf = (n: number, one: string, many: string) => (n === 0 ? `no ${many}` : `${n} ${n === 1 ? one : many}`)
+
+/** The untouched tools by kind, as one line: "52 skills, 15 MCP servers". */
+export const untouchedLine = (u: CardData['untouched']) =>
+  `${countOf(u.skills, 'skill', 'skills')}, ${countOf(u.mcp, 'MCP server', 'MCP servers')}`
+
 export function toCardData(tools: Tool[], name: string): CardData {
+  const unused = unusedTools(tools)
   return {
     name,
     level: level(tools),
@@ -56,5 +66,9 @@ export function toCardData(tools: Tool[], name: string): CardData {
     topTools: rankBySessions(usedTools(tools)).slice(0, 3).map((t) => ({ name: t.name, sessions: t.sessions })),
     installed: tools.length,
     used: usedTools(tools).length,
+    untouched: {
+      skills: unused.filter((t) => t.kind === 'skill').length,
+      mcp: unused.filter((t) => t.kind === 'mcp').length,
+    },
   }
 }
