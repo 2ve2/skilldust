@@ -20,7 +20,7 @@ describe('empty or missing data', () => {
   test('empty config folder', async () => {
     const f = fixture()
     const s = await scanClaude(f.paths, NOW)
-    expect(s).toEqual({ tools: [], notInstalled: [], logFiles: 0 })
+    expect(s).toEqual({ tools: [], notInstalled: [], uncounted: [], logFiles: 0 })
   })
   test('missing config folder', async () => {
     const f = fixture()
@@ -43,7 +43,7 @@ describe('usage counting', () => {
     const s = await scanClaude(f.paths, NOW)
     expect(s.logFiles).toBe(3)
     expect(find(s, 'pr')).toEqual({ name: 'pr', kind: 'skill', uses: 3, sessions: 2 })
-    expect(find(s, 'chrome-devtools')).toEqual({ name: 'chrome-devtools', kind: 'mcp', uses: 2, sessions: 1 })
+    expect(find(s, 'chrome-devtools')).toEqual({ name: 'chrome-devtools', kind: 'mcp', uses: 2, sessions: 1, loads: { everySession: true, projects: [] } })
     expect(s.notInstalled).toEqual([])
   })
 
@@ -214,5 +214,53 @@ describe('installed MCP servers', () => {
     ])
     expect(find(s, 'Slack')).toEqual({ name: 'Slack', kind: 'mcp', uses: 2, sessions: 1 })
     expect(find(s, 'blender')?.uses).toBe(0)
+  })
+})
+
+describe('where MCP servers come from', () => {
+  test('global config loads in every session; project servers name their project', async () => {
+    const f = fixture()
+    const proj = join(f.root, 'diabetic')
+    const other = join(f.root, 'site')
+    f.json(join(other, '.mcp.json'), { mcpServers: { pg: {} } })
+    f.json(f.paths.claudeJson, {
+      mcpServers: { 'chrome-devtools': {}, shared: {} },
+      projects: { [proj]: { mcpServers: { kaggle: {}, shared: {} } }, [other]: {} },
+    })
+    f.log('-p/s1.jsonl', [assistant('s1', daysAgo(1), [bashCall('x')])])
+    const s = await scanClaude(f.paths, NOW)
+    const loads = Object.fromEntries(s.tools.map((t) => [t.name, t.loads]))
+    expect(loads).toEqual({
+      'chrome-devtools': { everySession: true, projects: [] },
+      shared: { everySession: true, projects: ['diabetic'] },
+      kaggle: { everySession: false, projects: ['diabetic'] },
+      pg: { everySession: false, projects: ['site'] },
+    })
+  })
+
+  test('unused plugin servers are listed apart and counted nowhere', async () => {
+    const f = fixture()
+    const eng = join(f.root, 'cache', 'engineering')
+    f.json(join(eng, '.claude-plugin', 'plugin.json'), { name: 'engineering' })
+    f.json(join(eng, '.mcp.json'), { mcpServers: { slack: {}, linear: {}, datadog: {}, kaggle: {} } })
+    const des = join(f.root, 'cache', 'design')
+    f.json(join(des, '.claude-plugin', 'plugin.json'), { name: 'design' })
+    f.json(join(des, '.mcp.json'), { mcpServers: { slack: {}, figma: {} } })
+    f.json(join(f.config, 'plugins', 'installed_plugins.json'), {
+      plugins: { 'engineering@m': [{ installPath: eng }], 'design@m': [{ installPath: des }] },
+    })
+    f.json(f.paths.claudeJson, {
+      mcpServers: { kaggle: {} }, // also declared by a plugin: a config server, counted
+      claudeAiMcpEverConnected: ['claude.ai Figma', 'claude.ai Gmail'], // connectors, unused
+    })
+    f.log('-p/s1.jsonl', [assistant('s1', daysAgo(1), [mcpCall('a', 'plugin_engineering_linear')])])
+    const s = await scanClaude(f.paths, NOW)
+    expect(names(s)).toEqual(['mcp:kaggle', 'mcp:linear'])
+    expect(s.uncounted).toEqual([
+      { name: 'datadog', plugins: ['engineering'] },
+      { name: 'figma', plugins: ['design'] },
+      { name: 'slack', plugins: ['design', 'engineering'] },
+    ])
+    expect(s.tools.find((t) => t.name === 'linear')?.loads).toBeUndefined()
   })
 })

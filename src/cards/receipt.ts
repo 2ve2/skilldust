@@ -1,6 +1,7 @@
 // The Receipt card (designs/receipt.png): 1200 × 675 SVG.
+import { untouchedLine } from '../stats.ts'
 import type { CardData } from '../types.ts'
-import { baseline, type CardEnv, cardLabel, CTA, exactRect, fit, type FontSpec, HEIGHT, type Measure, rect, REPO, REPO_OPACITY, round, seeded, spaceBetween, svgDocument, text, WIDTH } from './svg.ts'
+import { baseline, type CardEnv, cardLabel, CTA, exactRect, fit, type FontSpec, HEIGHT, type Measure, rect, REPO, QUIET, round, seeded, spaceBetween, svgDocument, text, WIDTH } from './svg.ts'
 
 const BLUE = '#2A57D6'
 const WHITE = '#FFFFFF'
@@ -107,7 +108,8 @@ export function receiptSvg(data: CardData, env: CardEnv): string {
   const untouched = data.installed - data.used
 
   // The paper's 7 blocks, spread between its 34px top and 14px bottom padding as in the design.
-  const tops = spaceBetween(34, PAPER.height - 34 - 14, [118, 3, 108, 3, 116, 3, BARCODE.height])
+  // The totals block ends with the untouched split, a 26px line under the untouched count.
+  const tops = spaceBetween(34, PAPER.height - 34 - 14, [118, 3, 108, 3, 116 + 26, 3, BARCODE.height])
 
   const header = [
     text(fit(data.name, INNER.width, mono(38, 700), measure), { x: center, y: baseline(tops[0], 46, mono(38, 700)), font: mono(38, 700), fill: INK, anchor: 'middle' }),
@@ -123,6 +125,9 @@ export function receiptSvg(data: CardData, env: CardEnv): string {
     line(tops[4], 36, mono(25), 'Installed', String(data.installed), measure),
     line(tops[4] + 36, 36, mono(25), 'Used', String(data.used), measure),
     line(tops[4] + 72, 44, mono(32, 700), 'Untouched', String(untouched), measure),
+    text(fit(untouchedLine(data.untouched), INNER.width, mono(20), measure), {
+      x: INNER.x + INNER.width, y: baseline(tops[4] + 116, 26, mono(20)), font: mono(20), fill: INK, anchor: 'end', opacity: QUIET,
+    }),
   ]
 
   const bars = barcode(data.installed, data.used, `${data.name}|${data.installed}|${data.used}`)
@@ -137,7 +142,7 @@ export function receiptSvg(data: CardData, env: CardEnv): string {
     headline(data.installed, data.used, measure),
     // The footer of the blue column: two 32px lines ending 52px above the bottom edge.
     text(CTA, { x: HEADLINE.x, y: baseline(559, 32, mono(24)), font: mono(24), fill: WHITE }),
-    text(REPO, { x: HEADLINE.x, y: baseline(591, 32, mono(24)), font: mono(24), fill: WHITE, opacity: REPO_OPACITY }),
+    text(REPO, { x: HEADLINE.x, y: baseline(591, 32, mono(24)), font: mono(24), fill: WHITE, opacity: QUIET }),
     rect(PAPER.x, 0, PAPER.width, PAPER.height, WHITE),
     `<path transform="translate(${PAPER.x} ${PAPER.height - 1})" fill="${WHITE}" d="M0 0${zigzag}Z"/>`,
     ...header,

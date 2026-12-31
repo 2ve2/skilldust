@@ -6,7 +6,8 @@ export const HEIGHT = 675
 /** Every card ends with the call to action, then where the project lives, a little quieter. */
 export const CTA = 'Get yours: npx skilldust'
 export const REPO = 'github.com/2ve2/skilldust'
-export const REPO_OPACITY = 0.7
+/** Opacity of secondary lines: the repo link, the untouched split. */
+export const QUIET = 0.7
 
 /** Bundled fonts (see scripts/fonts.sh). Vertical metrics are hhea ascent/descent over units per em. */
 export const FONTS = {

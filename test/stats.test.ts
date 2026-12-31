@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { kindOf, level, rankBySessions, title, toCardData } from '../src/stats.ts'
+import { countOf, kindOf, level, rankBySessions, title, toCardData, untouchedLine } from '../src/stats.ts'
 import type { Tool } from '../src/types.ts'
 
 const tool = (name: string, sessions: number, uses = sessions, kind: Tool['kind'] = 'skill'): Tool => ({ name, kind, uses, sessions })
@@ -46,6 +46,25 @@ describe('card data', () => {
       topTools: [{ name: 'chrome-devtools', sessions: 7 }, { name: 'pr', sessions: 7 }, { name: 'app-design', sessions: 5 }],
       installed: 5,
       used: 4,
+      untouched: { skills: 1, mcp: 0 },
     })
+  })
+})
+
+describe('untouched split', () => {
+  test('counts unused tools by kind; adds up to installed - used', () => {
+    const tools = [tool('a', 0), tool('b', 0), tool('c', 3), tool('m', 0, 0, 'mcp'), tool('n', 2, 9, 'mcp')]
+    const d = toCardData(tools, 'x')
+    expect(d.untouched).toEqual({ skills: 2, mcp: 1 })
+    expect(d.untouched.skills + d.untouched.mcp).toBe(d.installed - d.used)
+  })
+  test('singular, plural and zero', () => {
+    expect(countOf(0, 'skill', 'skills')).toBe('no skills')
+    expect(countOf(1, 'skill', 'skills')).toBe('1 skill')
+    expect(countOf(2, 'skill', 'skills')).toBe('2 skills')
+    expect(untouchedLine({ skills: 52, mcp: 15 })).toBe('52 skills, 15 MCP servers')
+    expect(untouchedLine({ skills: 1, mcp: 1 })).toBe('1 skill, 1 MCP server')
+    expect(untouchedLine({ skills: 0, mcp: 3 })).toBe('no skills, 3 MCP servers')
+    expect(untouchedLine({ skills: 0, mcp: 0 })).toBe('no skills, no MCP servers')
   })
 })

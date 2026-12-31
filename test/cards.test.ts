@@ -25,11 +25,16 @@ const textElements = (svg: string) =>
   })
 const env = { measure, fontCss: '' }
 
-const card = (over: Partial<CardData> = {}): CardData => ({
-  name: 'Sara', level: 14, title: 'Frontend mage', installed: 46, used: 9,
-  topTools: [{ name: 'frontend-design', sessions: 142 }, { name: 'playwright-mcp', sessions: 87 }, { name: 'code-review', sessions: 31 }],
-  ...over,
-})
+/** Card data; the untouched split defaults to up to 6 MCP servers, the rest skills. */
+function card(over: Partial<CardData> = {}): CardData {
+  const base = {
+    name: 'Sara', level: 14, title: 'Frontend mage', installed: 46, used: 9,
+    topTools: [{ name: 'frontend-design', sessions: 142 }, { name: 'playwright-mcp', sessions: 87 }, { name: 'code-review', sessions: 31 }],
+    ...over,
+  }
+  const total = base.installed - base.used
+  return { ...base, untouched: over.untouched ?? { skills: total - Math.min(6, total), mcp: Math.min(6, total) } }
+}
 
 /** Text content of every <text> element, unescaped. */
 const texts = (svg: string) =>
@@ -99,7 +104,7 @@ describe('receipt card', () => {
       'I installed', '46 tools.', 'I use 9.', 'Get yours: npx skilldust', 'github.com/2ve2/skilldust',
       'Sara', 'Frontend mage, level 14', 'Last 30 days',
       'frontend-design', '142x', 'playwright-mcp', '87x', 'code-review', '31x',
-      'Installed', '46', 'Used', '9', 'Untouched', '37',
+      'Installed', '46', 'Used', '9', 'Untouched', '37', '31 skills, 6 MCP servers',
     ])
   })
 
@@ -196,7 +201,7 @@ describe('facts card', () => {
       'Agent', 'Facts', 'Sara', 'Frontend mage, level 14', 'Installed', '46',
       'Amount per 30 days',
       'frontend-design', '142 sessions', 'playwright-mcp', '87 sessions', 'code-review', '31 sessions',
-      'Tools used', '9', 'Tools untouched*', '37',
+      'Tools used', '9', 'Tools untouched*', '37', '31 skills, 6 MCP servers',
       '*80% of installed tools did nothing in 30 days.', 'Get yours: npx skilldust', 'github.com/2ve2/skilldust',
     ])
     expect(texts(factsSvg(card({ topTools: [{ name: 'pr', sessions: 1 }] }), env))).toContain('1 session')
@@ -234,5 +239,34 @@ describe('pixel card', () => {
     const s = slots(46, 9, 428, 0, 732)
     expect(new Set(s.map((x) => x.y)).size).toBe(2)
     expect(s[22].x + s[22].size).toBeCloseTo(1160)
+  })
+})
+
+describe('untouched split on the cards', () => {
+  const cases: [CardData['untouched'], string][] = [
+    [{ skills: 1, mcp: 0 }, '1 skill, no MCP servers'],
+    [{ skills: 0, mcp: 1 }, 'no skills, 1 MCP server'],
+    [{ skills: 0, mcp: 0 }, 'no skills, no MCP servers'],
+  ]
+  for (const [untouched, line] of cases) {
+    test(`Receipt and Facts show "${line}" under the untouched count`, () => {
+      const used = 46 - untouched.skills - untouched.mcp
+      for (const draw of [receiptSvg, factsSvg]) {
+        const t = texts(draw(card({ used, untouched }), env))
+        const count = t.indexOf(String(untouched.skills + untouched.mcp), t.indexOf(draw === receiptSvg ? 'Untouched' : 'Tools untouched*'))
+        expect(t[count + 1]).toBe(line)
+      }
+    })
+  }
+
+  test('Pixel stays as it was: no split line', () => {
+    const t = texts(pixelSvg(card(), env))
+    expect(t.some((s) => s.includes('skills,') || s.includes('MCP server'))).toBe(false)
+  })
+
+  test('the split is quieter text and fits the column', () => {
+    const svg = receiptSvg(card({ untouched: { skills: 123456, mcp: 654321 } }), env)
+    expect(svg).toContain('fill-opacity="0.7">123456 skills, 654321 MCP servers<')
+    for (const t of textElements(svg)) expect(t.right).toBeLessThanOrEqual(1200)
   })
 })

@@ -1,6 +1,7 @@
 // The Facts card (designs/facts.png): a nutrition-label style 1200 × 675 SVG.
+import { untouchedLine } from '../stats.ts'
 import type { CardData } from '../types.ts'
-import { baseline, type CardEnv, cardLabel, CTA, fit, type FontSpec, HEIGHT, rect, REPO, REPO_OPACITY, shrink, spaceBetween, svgDocument, text, WIDTH } from './svg.ts'
+import { baseline, type CardEnv, cardLabel, CTA, fit, type FontSpec, HEIGHT, rect, REPO, QUIET, shrink, spaceBetween, svgDocument, text, WIDTH } from './svg.ts'
 
 const ORANGE = '#EE5A36'
 const INK = '#111111'
@@ -57,7 +58,9 @@ export function factsSvg(data: CardData, env: CardEnv): string {
     ['Tools used', String(data.used)],
     ['Tools untouched*', String(untouched)],
   ]
-  const rowsHeight = rows.length * 60 + (rows.length - 1) * 2
+  // The last row (untouched) also holds the split by kind: 24px more.
+  const SPLIT = 24
+  const rowsHeight = rows.length * 60 + (rows.length - 1) * 2 + SPLIT
   // Footer: 18px rule, 14px padding, then the footnote, the call to action and the repo, 32px each.
   const [headTop, rowsTop, footTop] = spaceBetween(CONTENT.top, CONTENT.height, [50, rowsHeight, 128])
 
@@ -75,6 +78,11 @@ export function factsSvg(data: CardData, env: CardEnv): string {
     body.push(text(value, { x: RIGHT.x + RIGHT.width, y, font: valueCol, fill: INK, anchor: 'end' }))
     if (i < rows.length - 1) body.push(rect(RIGHT.x, top + 60, RIGHT.width, 2, INK))
   }
+  const split = archivo(20)
+  const lastTop = rowsTop + (rows.length - 1) * 62
+  body.push(text(fit(untouchedLine(data.untouched), RIGHT.width, split, measure), {
+    x: RIGHT.x + RIGHT.width, y: baseline(lastTop + 11 + 38, SPLIT, split), font: split, fill: INK, anchor: 'end', opacity: QUIET,
+  }))
 
   body.push(rect(RIGHT.x, footTop, RIGHT.width, 18, INK))
   const percent = data.installed > 0 ? Math.round((untouched / data.installed) * 100) : 0
@@ -82,7 +90,7 @@ export function factsSvg(data: CardData, env: CardEnv): string {
   const ctaFont = archivo(24, 900)
   body.push(text(fit(`*${percent}% of installed tools did nothing in 30 days.`, RIGHT.width, noteFont, measure), { x: RIGHT.x, y: baseline(footTop + 32, 32, noteFont), font: noteFont, fill: INK }))
   body.push(text(CTA, { x: RIGHT.x, y: baseline(footTop + 64, 32, ctaFont), font: ctaFont, fill: INK }))
-  body.push(text(REPO, { x: RIGHT.x, y: baseline(footTop + 96, 32, noteFont), font: noteFont, fill: INK, opacity: REPO_OPACITY }))
+  body.push(text(REPO, { x: RIGHT.x, y: baseline(footTop + 96, 32, noteFont), font: noteFont, fill: INK, opacity: QUIET }))
 
   return svgDocument(cardLabel(data), env.fontCss, body)
 }
